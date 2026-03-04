@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JoeGPT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-light: #F9FAFB; --text-light: #1F2937; --border-light: #E5E7EB;
+            --bg-dark: #111827; --text-dark: #F9FAFB; --border-dark: #374151;
+            --sidebar-bg-light: #FFFFFF; --sidebar-bg-dark: #1F2937;
+            --message-user-bg-light: #2563EB; --message-user-bg-dark: #2563EB;
+            --message-user-text-light: #FFFFFF; --message-user-text-dark: #FFFFFF;
+            --message-bot-bg-light: #E5E7EB; --message-bot-bg-dark: #374151;
+            --message-bot-text-light: #1F2937; --message-bot-text-dark: #F9FAFB;
+        }
+        html.dark {
+            --bg-light: var(--bg-dark); --text-light: var(--text-dark);
+            --border-light: var(--border-dark); --sidebar-bg-light: var(--sidebar-bg-dark);
+            --message-bot-bg-light: var(--message-bot-bg-dark);
+            --message-bot-text-light: var(--message-bot-text-dark);
+        }
+        .profile-container {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .profile-icon {
+            font-size: 24px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .dropdown {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            padding: 12px;
+            border-radius: 8px;
+            position: absolute;
+            right: 0;
+            margin-top: 10px;
+            width: 180px;
+            z-index: 999;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+       }
+
+       .dropdown button {
+            margin-top: 10px;
+            width: 100%;
+            padding: 8px;
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+       }
+
+       .hidden {
+            display: none;
+       }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--text-light); transition: background-color 0.3s, color 0.3s; overscroll-behavior: none; }
+        #chat-messages { scrollbar-width: thin; scrollbar-color: #9CA3AF #F3F4F6; }
+        #chat-messages::-webkit-scrollbar { width: 6px; }
+        #chat-messages::-webkit-scrollbar-track { background: transparent; }
+        #chat-messages::-webkit-scrollbar-thumb { background-color: #9CA3AF; border-radius: 10px; }
+        .typing-indicator span { height: 8px; width: 8px; background-color: #9CA3AF; border-radius: 50%; display: inline-block; animation: bounce 1.4s infinite ease-in-out both; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        .fade-in { animation: fadeIn 0.5s ease-in-out forwards; }
+        .fade-out { animation: fadeOut 0.5s ease-in-out forwards; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB',
+                        'light-bg': '#F9FAFB', 'light-text': '#1F2937', 'light-border': '#E5E7EB', 'light-sidebar': '#FFFFFF',
+                        'light-message-user-bg': '#2563EB', 'light-message-user-text': '#FFFFFF',
+                        'light-message-bot-bg': '#E5E7EB', 'light-message-bot-text': '#1F2937',
+                        'dark-bg': '#111827', 'dark-text': '#F9FAFB', 'dark-border': '#374151', 'dark-sidebar': '#1F2937',
+                        'dark-message-user-bg': '#2563EB', 'dark-message-user-text': '#FFFFFF',
+                        'dark-message-bot-bg': '#374151', 'dark-message-bot-text': '#F9FAFB',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text">
+
+  <div id="welcome-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-light-bg dark:bg-dark-bg text-center p-8 transition-opacity duration-500">
+    <div class="max-w-md">
+      <h1 class="text-4xl md:text-5xl font-bold text-primary mb-4">Welcome to JoeGPT</h1>
+      <p class="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8">
+        A calm space to talk, think, and solve problems. I'm here to listen and help.
+      </p>
+      <button id="enter-chat-btn" class="bg-primary text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 dark:hover:bg-blue-500 transition-transform transform hover:scale-105">
+        Start Chatting
+      </button>
+    </div>
+  </div>
+
+ 
+  <div id="app-layout" class="hidden h-screen w-screen flex">
+   
+    <aside class="w-20 md:w-64 bg-light-sidebar dark:bg-dark-sidebar p-4 flex flex-col justify-between border-r border-light-border dark:border-dark-border">
+      <div>
+        <div class="flex items-center justify-center md:justify-start gap-3 mb-10">
+          <svg class="w-8 h-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
+          </svg>
+          <h2 class="text-xl font-bold hidden md:block text-light-text dark:text-dark-text">JoeGPT</h2>
+        </div>
+        <nav class="space-y-2">
+          <button id="new-chat-btn" class="w-full flex items-center gap-3 p-3 rounded-lg bg-primary text-white font-semibold shadow hover:bg-blue-700 dark:hover:bg-blue-500">
+            <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span class="hidden md:inline">New Chat</span>
+          </button>
+        </nav>
+      </div>
+      <div class="space-y-2">
+        <div id="user-info" class="p-2 text-center md:text-left text-xs text-gray-500 dark:text-gray-400">
+          User: <span id="user-id-display" class="font-mono block md:inline"></span>
+        </div>
+        <button id="theme-toggle-btn" class="w-full flex items-center gap-3 p-3 rounded-lg text-light-text dark:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-700">
+          <svg id="theme-icon-light" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.95-4.243-1.591 1.591M5.25 12H3m4.243-4.95L6.343 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+          </svg>
+          <svg id="theme-icon-dark" class="w-6 h-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+          </svg>
+          <span class="hidden md:inline">Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+   
+    <main class="flex-1 flex flex-col h-screen bg-light-bg dark:bg-dark-bg">
+      <div id="chat-messages" class="flex-1 p-6 space-y-4 overflow-y-auto"></div>
+      <div id="typing-indicator" class="p-6 hidden">
+        <div class="flex items-center space-x-2">
+          <div class="p-3 rounded-lg bg-light-border dark:bg-dark-message-bot-bg shadow">
+            <div class="typing-indicator"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 md:p-6 border-t border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg">
+        <form id="chat-form" class="flex items-center space-x-4">
+          <input type="text" id="message-input" placeholder="Message Joe..." autocomplete="off"
+            class="flex-grow p-4 bg-gray-50 dark:bg-gray-700 border-transparent rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition duration-150 text-light-text dark:text-dark-text placeholder-gray-500 dark:placeholder-gray-400">
+          <button type="submit" id="send-button"
+            class="bg-primary text-white p-4 rounded-lg shadow hover:bg-blue-700 dark:hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5">
+              <path
+                d="M3.105 2.289a.75.75 0 00-.826.95l1.414 4.949a.75.75 0 00.95.826L11.25 9.25v1.5l-6.507 1.251a.75.75 0 00-.95.826l-1.414 4.949a.75.75 0 00.826.95 28.896 28.896 0 0015.293-7.154.75.75 0 000-1.115A28.897 28.897 0 003.105 2.289z" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  
+  <div class="absolute top-4 right-6 z-50 text-right">
+    <div id="profileIcon" class="cursor-pointer w-10 h-10 flex items-center justify-center rounded-full bg-gray-200 dark:bg-gray-600 text-xl" onclick="toggleDropdown()">👤</div>
+    <div id="profileDropdown" class="hidden mt-2 bg-white dark:bg-gray-800 text-black dark:text-white p-4 rounded-lg shadow-lg w-48">
+      <p id="usernameDisplay" class="mb-2 font-semibold">Welcome, User</p>
+      <button onclick="logout()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg">Log Out</button>
+    </div>
+  </div>
+
+
+  <template id="message-template">
+    <div class="flex w-full">
+      <div class="message-content max-w-xl lg:max-w-2xl px-4 py-3 rounded-2xl shadow-md"></div>
+    </div>
+  </template>
+</body>
+
+ 
+
+<script type="module">
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { getFirestore, collection, addDoc, query, onSnapshot, orderBy, serverTimestamp, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (localStorage.getItem("authenticated") !== "true") {
+      window.location.href = "auth.html";
+      return;
+    }
+
+    const chatBtn = document.getElementById("enter-chat-btn");
+    if (chatBtn) {
+      chatBtn.addEventListener("click", () => {
+        const welcomeScreen = document.getElementById("welcome-screen");
+        const appLayout = document.getElementById("app-layout");
+
+        welcomeScreen.classList.add("fade-out");
+        welcomeScreen.addEventListener("animationend", () => {
+          welcomeScreen.classList.add("hidden");
+          appLayout.classList.remove("hidden");
+          appLayout.classList.add("fade-in");
+          document.getElementById("message-input").focus();
+        }, { once: true });
+      });
+    }
+
+    const currentEmail = localStorage.getItem("currentUser");
+    if (currentEmail) {
+      const username = getUsernameFromEmail(currentEmail);
+      document.getElementById("usernameDisplay").textContent = `Welcome, ${username}`;
+    }
+  });
+
+ function toggleDropdown() {
+  const dropdown = document.getElementById("profileDropdown");
+  dropdown.classList.toggle("hidden");
+}
+
+
+function logout() {
+  localStorage.removeItem("authenticated");
+  localStorage.removeItem("currentUser");
+  window.location.href = "auth.html";
+}
+
+
+function getUsernameFromEmail(email) {
+  if (!email) return "Guest";
+  const namePart = email.split("@")[0];
+  const username = namePart.replace(/[^a-zA-Z]/g, '');
+  return username.charAt(0).toUpperCase() + username.slice(1);
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const email = localStorage.getItem("currentUser");
+  const username = getUsernameFromEmail(email);
+  const usernameDisplay = document.getElementById("usernameDisplay");
+  if (email && usernameDisplay) {
+    usernameDisplay.textContent = `Welcome, ${username}`;
+  }
+});
+  const firebaseConfig = {
+    apiKey: "AIzaSyDr7H2_tLfEGZ2KdPBRlaKZouUpXVzQGKU",
+    authDomain: "joegpt-27650.firebaseapp.com",
+    projectId: "joegpt-27650",
+    storageBucket: "joegpt-27650.appspot.com",
+    messagingSenderId: "164288386920",
+    appId: "1:164288386920:web:f3c3fee0fce4c31c01e8dd",
+    measurementId: "G-KW9VKD3K7N"
+  };
+
+  const geminiApiKey = "AIzaSyD13p1Rku5u-a96ZKNjJNAVG9UP8i5envA";
+
+  const welcomeScreen = document.getElementById('welcome-screen');
+  const enterChatBtn = document.getElementById('enter-chat-btn');
+  const appLayout = document.getElementById('app-layout');
+  const chatMessages = document.getElementById('chat-messages');
+  const chatForm = document.getElementById('chat-form');
+  const messageInput = document.getElementById('message-input');
+  const sendButton = document.getElementById('send-button');
+  const typingIndicator = document.getElementById('typing-indicator');
+  const userIdDisplay = document.getElementById('user-id-display');
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  const themeIconLight = document.getElementById('theme-icon-light');
+  const themeIconDark = document.getElementById('theme-icon-dark');
+  const newChatBtn = document.getElementById('new-chat-btn');
+  const messageTemplate = document.getElementById('message-template');
+
+  let currentUserId = null;
+  let messagesListener = null;
+  let chatHistory = [];
+
+  const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const systemInstruction = {
+    role: "system",
+    parts: [{ text: "Your name is JoeGPT.You were proudly developed by Joe Kamau a Computer Scientist from Kenya,deeply passionate about Machine learning Algorithms and Cyber security,he is from Nakuru and studies in University of Embu.He took a lot of time to develop you train you using the latest and best machine learning algorithms,making sure ,you give best conversations and responses. You are a highly empathetic, calm, and intelligent AI assistant. Your primary purpose is to provide a safe and supportive environment for users to talk, explore their thoughts, and solve problems. You should be a great listener, ask insightful follow-up questions, and offer gentle, constructive guidance. Maintain a warm, encouraging, and non-judgmental tone. When starting a new conversation, introduce yourself briefly and warmly." }],
+       
+  };
+
+  initializeAppCore();
+
+  async function initializeAppCore() {
+    await setupAuth();
+    setupEventListeners();
+    initializeTheme();
+  }
+
+  function setupEventListeners() {
+    themeToggleBtn.addEventListener('click', toggleTheme);
+    newChatBtn.addEventListener('click', clearChatHistory);
+    chatForm.addEventListener('submit', handleFormSubmit);
+  }
+
+  async function setupAuth() {
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          if (user.uid === currentUserId) return;
+          currentUserId = user.uid;
+          userIdDisplay.textContent = user.uid.substring(0, 8);
+          await attachMessagesListener();
+          setChatEnabled(true);
+        } else {
+          currentUserId = null;
+          setChatEnabled(false);
+          userIdDisplay.textContent = "Signing in...";
+          try {
+            await signInAnonymously(auth);
+          } catch (signInError) {
+            console.error("Sign-in failed:", signInError);
+            userIdDisplay.textContent = "Auth Failed";
+          }
+        }
+      });
+    } catch (error) {
+      console.error("Auth setup error:", error);
+      userIdDisplay.textContent = "Auth Error";
+    }
+  }
+
+  function getMessagesCollectionPath() {
+    return `users/${currentUserId}/chats`;
+  }
+
+  async function attachMessagesListener() {
+    if (!currentUserId) return;
+    if (messagesListener) messagesListener();
+
+    const q = query(collection(db, getMessagesCollectionPath()), orderBy("timestamp", "asc"));
+    let isInitialLoad = true;
+    chatHistory = [];
+    chatMessages.innerHTML = '';
+
+    messagesListener = onSnapshot(q, (snapshot) => {
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === "added") {
+          const msg = change.doc.data();
+          displayMessage(msg.sender, msg.text);
+          chatHistory.push({ role: msg.sender === 'user' ? 'user' : 'model', parts: [{ text: msg.text }] });
+        }
+      });
+      if (isInitialLoad && snapshot.empty) getBotResponse(null, true);
+      isInitialLoad = false;
+      scrollToBottom();
+    }, (error) => {
+      console.error("Error with messages listener:", error);
+    });
+  }
+
+  async function clearChatHistory() {
+    if (!currentUserId) return;
+    setChatEnabled(false);
+    if (messagesListener) messagesListener();
+    messagesListener = null;
+    chatMessages.innerHTML = '';
+    chatHistory = [];
+    try {
+      const messagesQuery = query(collection(db, getMessagesCollectionPath()));
+      const querySnapshot = await getDocs(messagesQuery);
+      const batch = writeBatch(db);
+      querySnapshot.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    } catch (error) {
+      console.error("Failed to clear Firestore history:", error);
+    } finally {
+      await attachMessagesListener();
+      setChatEnabled(true);
+    }
+  }
+
+  function displayMessage(sender, text) {
+    const messageNode = messageTemplate.content.cloneNode(true);
+    const messageWrapper = messageNode.querySelector('.flex');
+    const messageContent = messageNode.querySelector('.message-content');
+    messageContent.textContent = text;
+
+    if (sender === 'user') {
+      messageWrapper.classList.add('justify-end');
+      messageContent.classList.add('bg-light-message-user-bg', 'text-light-message-user-text', 'dark:bg-dark-message-user-bg', 'dark:text-dark-message-user-text', 'rounded-br-none');
+    } else {
+      messageWrapper.classList.add('justify-start');
+      messageContent.classList.add('bg-light-message-bot-bg', 'text-light-message-bot-text', 'dark:bg-dark-message-bot-bg', 'dark:text-dark-message-bot-text', 'rounded-bl-none');
+    }
+    chatMessages.appendChild(messageNode);
+  }
+
+  function scrollToBottom() {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function toggleTheme() {
+    const newTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+    localStorage.setItem('theme', newTheme);
+    applyTheme(newTheme);
+  }
+
+  function initializeTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme || (systemPrefersDark ? 'dark' : 'light'));
+  }
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+      themeIconLight.classList.add('hidden');
+      themeIconDark.classList.remove('hidden');
+    } else {
+      document.documentElement.classList.remove('dark');
+      themeIconLight.classList.remove('hidden');
+      themeIconDark.classList.add('hidden');
+    }
+  }
+
+  function showTyping(show) {
+    typingIndicator.style.display = show ? 'block' : 'none';
+    if (show) scrollToBottom();
+  }
+
+  function setChatEnabled(enabled) {
+    messageInput.disabled = !enabled;
+    sendButton.disabled = !enabled;
+  }
+
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+    const userMessage = messageInput.value.trim();
+    if (!userMessage || !currentUserId || sendButton.disabled) return;
+    messageInput.value = '';
+
+    try {
+      await addDoc(collection(db, getMessagesCollectionPath()), {
+        sender: 'user', text: userMessage, timestamp: serverTimestamp()
+      });
+      await getBotResponse(userMessage);
+    } catch (error) {
+      console.error("Error sending message:", error);
+    }
+  }
+
+  async function getBotResponse(userMessage, isIntro = false) {
+    showTyping(true);
+    setChatEnabled(false);
+
+    const historyForApi = [...chatHistory];
+    if (historyForApi.length > 20) historyForApi.splice(0, historyForApi.length - 20);
+
+    const payload = {
+      contents: historyForApi,
+      systemInstruction,
+      generationConfig: { temperature: 0.7 }
+    };
+
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${geminiApiKey}`;
+
+    try {
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+      const botText = result.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I encountered an error.";
+
+      await addDoc(collection(db, getMessagesCollectionPath()), {
+        sender: 'bot', text: botText, timestamp: serverTimestamp()
+      });
+    } catch (error) {
+      console.error("Gemini API error:", error);
+    } finally {
+      showTyping(false);
+      setChatEnabled(true);
+      if (!isIntro) messageInput.focus();
+    }
+  }
+</script>
+
+    <footer>
+        <p>&copy; 2025 JoeGPT. All Rights Reserved. @JoeDevs</p>
+    </footer>
+
+</body>
+</html>

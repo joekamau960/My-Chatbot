@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JoeGPT - Auth</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: white;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background-color: #1e293b;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      width: 300px;
+    }
+    input, button {
+      width: 100%;
+      margin-bottom: 15px;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 16px;
+    }
+    input {
+      background-color: #334155;
+      color: white;
+    }
+    button {
+      background-color: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+    .switch {
+      text-align: center;
+      margin-top: 10px;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="loginForm">
+      <h2>Login</h2>
+      <input type="text" id="loginEmail" placeholder="Email">
+      <input type="password" id="loginPassword" placeholder="Password">
+      <button onclick="login()">Login</button>
+      <div class="switch">
+        <a href="#" onclick="showForm('signupForm')">Sign Up</a> | 
+        <a href="#" onclick="showForm('forgotForm')">Forgot Password?</a>
+      </div>
+    </div>
+
+    <div id="signupForm" class="hidden">
+      <h2>Sign Up</h2>
+      <input type="text" id="signupEmail" placeholder="Email">
+      <input type="password" id="signupPassword" placeholder="Password">
+      <button onclick="signUp()">Sign Up</button>
+      <div class="switch">
+        <a href="#" onclick="showForm('loginForm')">Login</a>
+      </div>
+    </div>
+
+    <div id="forgotForm" class="hidden">
+      <h2>Reset Password</h2>
+      <input type="text" id="resetEmail" placeholder="Enter your email">
+      <button onclick="resetPassword()">Reset</button>
+      <div class="switch">
+        <a href="#" onclick="showForm('loginForm')">Back to Login</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showForm(formId) {
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("signupForm").classList.add("hidden");
+      document.getElementById("forgotForm").classList.add("hidden");
+      document.getElementById(formId).classList.remove("hidden");
+    }
+
+    function login() {
+      const email = document.getElementById("loginEmail").value;
+      const password = document.getElementById("loginPassword").value;
+      const storedPassword = localStorage.getItem(email);
+      if (storedPassword === password) {
+        localStorage.setItem("authenticated", "true"); 
+        localStorage.setItem("currentUser", email);
+        window.location.href = "index.html"; 
+      } else {
+        alert("Invalid email or password.");
+      }
+    }
+
+    function signUp() {
+      const email = document.getElementById("signupEmail").value;
+      const password = document.getElementById("signupPassword").value;
+      if (email && password) {
+        localStorage.setItem(email, password);
+        localStorage.setItem("authenticated", "true");
+        localStorage.setItem("currentUser", email);
+        alert("Account created! Logging in...");
+        window.location.href = "index.html";
+      } else {
+        alert("Fill in all fields");
+      }
+    }
+
+    function resetPassword() {
+      const email = document.getElementById("resetEmail").value;
+      if (localStorage.getItem(email)) {
+        const newPass = prompt("Enter new password:");
+        if (newPass) {
+          localStorage.setItem(email, newPass);
+          alert("Password reset successfully!");
+          showForm('loginForm');
+        }
+      } else {
+        alert("Email not found.");
+      }
+    }
+  </script>
+     <footer>
+        <p>&copy; 2025 JoeGPT. All Rights Reserved. @JoeDevs</p>
+    </footer>
+</body>
+</html>
